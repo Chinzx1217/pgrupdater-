@@ -10,7 +10,8 @@ SCRIPTS = ("port_gui.py", "port_worker.py", "runtime_profiles.py", "port_to_ios1
            "fix_classic_segments.py", "verify_ios14.py", "add_sig_reserve.py",
            "strip_legacy_version.py", "canonicalize_linkedit.py", "relocate_streams.py",
            "clear_codesig.py", "patch_crashret.py", "patch_v12.py", "patch_v13.py",
-           "patch_v14.py", "rebind_avfaudio.py", "patch_ipa.py")
+           "patch_v14.py", "patch_v15.py", "clsprobe.py", "imp_rev.py",
+           "rebind_avfaudio.py", "patch_ipa.py")
 
 
 def main():

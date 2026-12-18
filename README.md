@@ -1,6 +1,6 @@
 # Phigros iOS 12+ 兼容移植工具链
 
-**4.0.0、4.0.1 已获真机验证；4.0.3、4.1.0.1 和 4.2.0 转换流程已完成，等待真机验证。**
+**4.0.0、4.0.1、4.1.0.1、4.2.0 已获真机验证；4.0.3 转换流程已完成，等待真机验证。**
 
 本项目将原本要求 iOS 15 或更高版本的 Phigros 4.0.0 / 4.0.1 / 4.0.3 / 4.1.0.1 / 4.2.0，转换为使用 iOS 12 仍能识别的 Mach-O 加载信息，并处理运行时兼容问题。目标系统范围是 iOS 12 及更高版本；Swift 运行库要求 iOS 12.2 或更高版本，iOS 12.0/12.1 暂不保证。具体设备是否能完整运行，仍取决于设备架构、系统组件、签名方式和游戏运行时行为。
 
@@ -40,7 +40,7 @@
 
 ## 使用
 
-需要 Python 3.10 或更高版本。输入必须是已经解密的、arm64 的 Phigros 4.0.0 / 4.0.1 / 4.0.3 / 4.1.0.1 / 4.2.0 IPA（破壳 IPA）；本项目不提供该输入文件。4.1.0.1 的包内版本号写的是 4.0.5，所以代码中的配置名为 4.0.5。工具只对已识别的 UnityFramework 构建应用固定地址补丁，未知构建或 IPA 声称版本与二进制不符时会停止。4.0.3、4.1.0.1 和 4.2.0 目前属于待真机验证的候选支持。
+需要 Python 3.10 或更高版本。输入必须是已经解密的、arm64 的 Phigros 4.0.0 / 4.0.1 / 4.0.3 / 4.1.0.1 / 4.2.0 IPA（破壳 IPA）；本项目不提供该输入文件。4.1.0.1 的包内版本号写的是 4.0.5，所以代码中的配置名为 4.0.5。工具只对已识别的 UnityFramework 构建应用固定地址补丁，未知构建或 IPA 声称版本与二进制不符时会停止。4.0.3 目前属于待真机验证的候选支持。
 
 ```powershell
 # 在仓库根目录执行
@@ -55,7 +55,7 @@ path\to\pgrupdater-\port_to_ios12.cmd path\to\decrypted-input.ipa path\to\output
 
 转换完成后，使用你自己的开发者签名或侧载工具重新签名，再安装到测试设备。签名证书、描述文件和设备标识不会被项目保存或上传。
 
-不想使用命令行时，可从 GitHub Releases 下载最新版 `PhigrosPortGUI.zip`，完整解压后打开 `PhigrosPortGUI.exe`。选择破壳 IPA 后界面会显示包内版本，并自动生成带版本号的输出文件名；4.0.3、4.1.0.1 和 4.2.0 仅完成离线验证。便携版已包含 Python 运行环境和弱链接清单，不需要另外安装 Python。如果当前目录已经是 `src`，不要再次写 `src/port_to_ios12.py`。
+不想使用命令行时，可从 GitHub Releases 下载最新版 `PhigrosPortGUI.zip`，完整解压后打开 `PhigrosPortGUI.exe`。选择破壳 IPA 后界面会显示包内版本，并自动生成带版本号的输出文件名；4.0.3 仅完成离线验证。便携版已包含 Python 运行环境和弱链接清单，不需要另外安装 Python。如果当前目录已经是 `src`，不要再次写 `src/port_to_ios12.py`。
 
 请保留整个便携文件夹，包括 `PhigrosPortWorker.exe` 和 `_internal`。
 转换在隐藏的工作进程中运行，界面显示当前阶段和实时日志；检查输出 IPA 的关键文件、版本与最低系统版本后自动打开资源管理器并选中成品。
@@ -87,11 +87,11 @@ portable_build/venv/Scripts/python.exe src/build_portable.py
 
 ## 当前状态
 
-2026-12-18：加入 Phigros 4.2.0（UnityFramework UUID `0b9049be-0c18-3c51-9e48-c8ccf251f3d1`，SDK 27.2）候选支持。全部补丁点都由 `find_profile.py` 定位。系统版本判断函数的序言因寄存器分配变化而改变，`patch_v14.py` 现在接受两种已知序言。完整转换、加载规则检查、本地头检查和 ZIP CRC 检查均已通过，真机尚未验证。详见 `docs/V25_420_SUPPORT.md`。
+2026-12-18：加入 Phigros 4.2.0（UnityFramework UUID `0b9049be-0c18-3c51-9e48-c8ccf251f3d1`，SDK 27.2）候选支持。全部补丁点都由 `find_profile.py` 定位。系统版本判断函数的序言因寄存器分配变化而改变，`patch_v14.py` 现在接受两种已知序言。完整转换、加载规则检查、本地头检查和 ZIP CRC 检查均已通过。4.2.0 改用 UIScene 启动，iOS 12 上会黑屏；新增的 `patch_v15.py` 让 `didFinishLaunching` 直接调用 Unity 初始化，并删除 Info.plist 中的 `UIApplicationSceneManifest`。已在 iPad mini 2（iOS 12.5.8）真机进入游戏。详见 `docs/V25_420_SUPPORT.md`。
 
 2026-12-12：签名区改为写入空 SuperBlob，修复 Impactor 安装时报 `bad header magic in embedded signature super blob` 的问题。
 
-2026-12-12：加入 Phigros 4.1.0.1（包内版本号 4.0.5，UnityFramework UUID `b5aa815d-50bf-3359-a384-e62f3e39630f`）候选支持。il2cpp 部分的补丁点已重新定位，原生引擎部分与 4.0.3 相同。这一版 IPA 由 Info-ZIP 打包，超过 2 GiB 的条目带有 ZIP64 字段，因此重打包器已改为支持单卷 ZIP64。完整转换、加载规则检查、本地头检查和 ZIP CRC 检查均已通过，真机尚未验证。详见 `docs/V24_405_SUPPORT.md`。
+2026-12-12：加入 Phigros 4.1.0.1（包内版本号 4.0.5，UnityFramework UUID `b5aa815d-50bf-3359-a384-e62f3e39630f`）候选支持。il2cpp 部分的补丁点已重新定位，原生引擎部分与 4.0.3 相同。这一版 IPA 由 Info-ZIP 打包，超过 2 GiB 的条目带有 ZIP64 字段，因此重打包器已改为支持单卷 ZIP64。完整转换、加载规则检查、本地头检查和 ZIP CRC 检查均已通过。4.2.0 改用 UIScene 启动，iOS 12 上会黑屏；新增的 `patch_v15.py` 让 `didFinishLaunching` 直接调用 Unity 初始化，并删除 Info.plist 中的 `UIApplicationSceneManifest`。已在 iPad mini 2（iOS 12.5.8）真机进入游戏。详见 `docs/V24_405_SUPPORT.md`。
 
 2026-10-25：针对已解密的 Phigros 4.0.3（UnityFramework UUID `70f666eb-6f4e-325e-9e8a-75b568085f26`）定位并校验新版补丁点。完整 IPA 转换、加载规则检查与 ZIP CRC 检查通过；尚未确认真机启动和功能表现。详见 `docs/V23_403_SUPPORT.md`。
 

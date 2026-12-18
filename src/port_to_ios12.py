@@ -47,7 +47,10 @@ PLIST_CHANGES = {"MinimumOSVersion": "12.0", "DTPlatformVersion": "12.4",
 # These were previously applied only in incremental/manual builds. Keep their
 # order: later patches depend on code caves and metadata created by earlier ones.
 FRAMEWORK_PATCHES = ("rebind_avfaudio.py", "patch_crashret.py",
-                     "patch_v12.py", "patch_v13.py", "patch_v14.py")
+                     "patch_v12.py", "patch_v13.py", "patch_v14.py", "patch_v15.py")
+# iOS 12 has no UIScene; with the manifest present iOS 13+ would also wait for
+# a scene instead of using the app-delegate launch that patch_v15 restores.
+PLIST_DROPS = ("UIApplicationSceneManifest",)
 MAIN_CONVERSION_FLAGS = ["--no-avail-dispatch", "--no-avail-stubs",
                          "--no-window-shim"]
 DEFAULT_WEAK_FILE = os.path.join(HERE, "report", "weak.txt")
@@ -171,6 +174,9 @@ def patch_plist(src, dst):
             d[k] = v
     if "MinimumOSVersion" not in d:
         d["MinimumOSVersion"] = "12.0"
+    for k in PLIST_DROPS:
+        if d.pop(k, None) is not None:
+            print(f"   {os.path.basename(src)}: removed {k}")
     with open(dst, "wb") as output:
         output.write(plistlib.dumps(
             d, fmt=plistlib.FMT_BINARY if raw[:8] == b"bplist00" else plistlib.FMT_XML,
