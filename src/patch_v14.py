@@ -43,6 +43,15 @@ from runtime_profiles import profile_for, require_bytes
 # --- sites -----------------------------------------------------------------
 AVAIL_ENTRY = 0x143B914
 AVAIL_ENTRY_EXPECT = bytes.fromhex("ff0301d1f65701a9")   # sub sp,sp,#0x40 ; stp x22,x21,[sp,#0x10]
+# Known entries of __isPlatformVersionAtLeast.  Only the first instruction is
+# replaced (by a branch to the cave), and the arguments are still in w0..w3
+# there, so any of these register-allocation variants patches identically.
+AVAIL_PROLOGUES = (
+    # 4.0.x: sub sp,#0x40 ; stp x22,x21 ; stp x20,x19 ; stp x29,x30
+    bytes.fromhex("ff0301d1f65701a9f44f02a9fd7b03a9"),
+    # 4.2.0 (SDK 27.2): sub sp,#0x50 ; stp x24,x23 ; stp x22,x21 ; stp x20,x19 ; stp x29,x30
+    bytes.fromhex("ff4301d1f85f01a9f65702a9f44f03a9fd7b04a9"),
+)
 AVAIL_CALLERS = 72                                       # sanity: as counted by tmp_availscan.py
 
 TEXT_CAVE_START = 0x444CF30   # free __TEXT padding after the v13 bundleIdentifier hook
@@ -160,16 +169,17 @@ def main(argv):
         return struct.unpack_from("<I", buf, m.foff(va))[0]
 
     if do_avail:
-        require_bytes(m, AVAIL_ENTRY, bytes.fromhex("ff0301d1f65701a9f44f02a9fd7b03a9"), "availability helper")
-        got = bytes(buf[m.foff(AVAIL_ENTRY):m.foff(AVAIL_ENTRY) + 8])
-        assert got == AVAIL_ENTRY_EXPECT, \
-            "unexpected entry bytes at 0x%x: %s" % (AVAIL_ENTRY, got.hex())
+        fo = m.foff(AVAIL_ENTRY)
+        if fo is None or not any(bytes(buf[fo:fo + len(p)]) == p for p in AVAIL_PROLOGUES):
+            raise SystemExit("availability helper: unexpected bytes at 0x%X; refusing patch"
+                             % AVAIL_ENTRY)
+        got = bytes(buf[fo:fo + 4])
         cave = find_zero_run(m, TEXT_CAVE_START, CAVE_NEED)
         stub = build_avail_stub(cave, want)
         put(cave, stub, "availability stub %d.%d.%d (%d bytes)"
             % (want[0], want[1], want[2], len(stub)))
         put(AVAIL_ENTRY, struct.pack("<I", b_insn(AVAIL_ENTRY, cave)),
-            "entry -> availability stub (was sub sp,sp,#0x40)")
+            "entry -> availability stub (was %s)" % got.hex())
         print("avail   entry 0x%x -> cave 0x%x  answer as %d.%d.%d  (%d call sites)"
               % (AVAIL_ENTRY, cave, want[0], want[1], want[2], AVAIL_CALLERS))
 

@@ -34,7 +34,7 @@ FRAME = "Payload/Phigros.app/Frameworks/UnityFramework.framework/UnityFramework"
 PLIST = "Payload/Phigros.app/Info.plist"
 QUIT_PROLOGUE = bytes.fromhex("f44fbea9fd7b01a9fd430091")
 CRASH_PROLOGUE = bytes.fromhex("ff8301d1fa6701a9f85f02a9f65703a9f44f04a9fd7b05a9fd430191")
-AVAIL_PROLOGUE = bytes.fromhex("ff0301d1f65701a9f44f02a9fd7b03a9")
+from patch_v14 import AVAIL_PROLOGUES
 
 
 def adrp_page(w, pc):
@@ -144,11 +144,13 @@ def locate(data):
 
     callers = img.bl_targets()
     avail = []
-    for va in img.prologues(AVAIL_PROLOGUE):
-        body = struct.unpack("<24I", img.read(va, 96))
-        packs = (any(w & 0xFFFFFFE0 == 0x53103C20 for w in body)       # lsl wN, w1, #16
-                 and any(w & 0xFFFFFFE0 == 0x33181C40 for w in body)    # bfi wN, w2, #8, #8
-                 and any(w & 0xFFFFFFE0 == 0x33001C60 for w in body))   # bfxil wN, w3, #0, #8
+    # The version packing (major<<16 | minor<<8 | subminor) survives register
+    # allocation changes, so match it with any source/destination registers.
+    for va in sorted({v for p in AVAIL_PROLOGUES for v in img.prologues(p)}):
+        body = struct.unpack("<40I", img.read(va, 160))
+        packs = (any(w & 0xFFFFFC00 == 0x53103C00 for w in body)       # lsl wN, wM, #16
+                 and any(w & 0xFFFFFC00 == 0x33181C00 for w in body)    # bfi wN, wM, #8, #8
+                 and any(w & 0xFFFFFC00 == 0x33001C00 for w in body))   # bfxil wN, wM, #0, #8
         if packs and callers.get(va, 0) > 0:
             avail.append(va)
     avail = one("availability helper", avail, problems)

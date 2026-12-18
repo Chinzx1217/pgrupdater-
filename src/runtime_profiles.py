@@ -41,6 +41,11 @@ PROFILES = {
         "4.0.5", (0x392384C, 0x392389C), 0x8A1D48, 0x1443D08,
         0x47E6FE8, 0x43A3934, 0x3C316C0, 0x480FDB8,
         0x4490500, 0x4490500, 0x4490500),
+    # 4.2.0, SDK 27.2: __isPlatformVersionAtLeast has a new prologue (see patch_v14).
+    "0b9049be-0c18-3c51-9e48-c8ccf251f3d1": RuntimeProfile(
+        "4.2.0", (0x390AED0, 0x390AF20), 0x8A2D88, 0x144607C,
+        0x47D40C0, 0x438A6B4, 0x3C17420, 0x4800018,
+        0x4480580, 0x4480580, 0x4480580),
 }
 
 
